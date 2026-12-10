@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.17.6
+      - run: ruff check api
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  stack:
+    runs-on: ubuntu-latest
+    needs: [api-lint, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          echo "SECRET_KEY=ci-$(openssl rand -hex 32)" >> .env
+          echo "POSTGRES_PASSWORD=ci-$(openssl rand -hex 16)" >> .env
+          # маленький лимит, чтобы проверка 413 шла быстро (QA-04)
+          echo "MAX_VIDEO_MB=2" >> .env
+      - name: Start stack
+        run: docker compose up --build --wait --wait-timeout 600
+      - name: alembic check
+        run: docker compose exec -T api alembic check
+      - name: pip-audit
+        run: docker compose exec -T api sh -c "pip install -q pip-audit && pip-audit -r requirements.txt"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install httpx==0.29.0 websockets==17.4
+      - name: check_all.py
+        env:
+          MAX_VIDEO_MB: "2"
+        run: python check_all.py
+      - name: check_all.py again (QA-02)
+        env:
+          MAX_VIDEO_MB: "2"
+        run: python check_all.py
+      - name: Restart keeps data (DEP-02)
+        run: |
+          docker compose down
+          docker compose up --wait --wait-timeout 300
+          python -c "import httpx; r = httpx.get('http://localhost:8000/courses'); assert int(r.headers['X-Total-Count']) >= 12"
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail=200
