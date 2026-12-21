@@ -28,7 +28,7 @@ docker compose up --build
 | Документация API (Swagger) | http://localhost:8000/docs |
 | GraphQL (GraphiQL) | http://localhost:8000/graphql |
 | WebSocket | ws://localhost:8000/ws |
-| Публичное развёртывание | _впишите адрес после DEP-05_ |
+| Публичное развёртывание | ещё не развёрнуто (DEP-05, неделя 15) |
 
 ## Демо-аккаунты (только локально, ENV=development)
 

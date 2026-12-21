@@ -8,7 +8,8 @@
 | Похожие курсы | 1 | использует эмбеддинги из AI-05 без обращения к OpenAI, работает и в mock |
 | Продолжить с того же места | 1 | естественно продолжает видеокурсы: плеер, прогресс, «Мои курсы» |
 
-Норма: 2 очка для команды из трёх, 3 - для четырёх. Три базовые фишки закрывают обе нормы.
+Норма по ТЗ: 2 очка для команды из трёх, 3 - для четырёх. Нас двое, поэтому берём три базовые
+фишки на 3 очка: они закрывают любую норму. Норму для команды из двух уточняем у преподавателя.
 
 ## Данные
 
@@ -18,7 +19,39 @@
   `CHECK position_seconds BETWEEN 0 AND 21600`, индекс `(student_id, updated_at)` для «последнего урока».
 - Похожие курсы - таблица `course_embeddings` (AI-05).
 
-ER-диаграмма и схема архитектуры - в [ARCHITECTURE.md](ARCHITECTURE.md).
+### ER-диаграмма: уроки и фишки
+
+```mermaid
+erDiagram
+  courses ||--o{ lessons : "CASCADE"
+  lessons ||--o{ lesson_progress : "CASCADE"
+  students ||--o{ lesson_progress : "CASCADE"
+  students ||--o{ favorites : "CASCADE"
+  courses ||--o{ favorites : "CASCADE"
+  students ||--o{ lesson_positions : "CASCADE"
+  lessons ||--o{ lesson_positions : "CASCADE"
+  courses ||--o| course_embeddings : "CASCADE"
+
+  lessons { int id PK varchar course_id FK int position int duration_seconds bool is_preview varchar video_key UK }
+  lesson_progress { int student_id PK,FK int lesson_id PK,FK timestamptz completed_at }
+  favorites { int student_id PK,FK varchar course_id PK,FK timestamptz created_at }
+  lesson_positions { int student_id PK,FK int lesson_id PK,FK int position_seconds timestamptz updated_at }
+  course_embeddings { varchar course_id PK,FK varchar model varchar content_hash real_array embedding }
+```
+
+Полная схема всех таблиц - в [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Схема архитектуры
+
+```mermaid
+flowchart LR
+  B[Браузер] -- "страницы, Server Actions, Route Handlers" --> W[Next.js 16 :3000]
+  B -- "WebSocket /ws?ticket=…" --> A
+  W -- "REST / GraphQL, Bearer JWT" --> A[FastAPI :8000]
+  A --> D[(PostgreSQL 18)]
+  A --> V[(том videos)]
+  A -. "AI_MODE=live" .-> O[OpenAI API]
+```
 
 ## Страницы и маршруты
 
