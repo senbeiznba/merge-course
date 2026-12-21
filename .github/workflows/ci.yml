@@ -49,11 +49,13 @@ jobs:
         run: docker compose up --build --wait --wait-timeout 600
       - name: alembic check
         run: docker compose exec -T api alembic check
-      - name: pip-audit
-        run: docker compose exec -T api sh -c "pip install -q pip-audit && pip-audit -r requirements.txt"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: pip-audit
+        # API в контейнере работает не от root (DEP-03) и ставить пакеты не может,
+        # поэтому зависимости проверяются на машине CI по тому же requirements.txt
+        run: pip install pip-audit && pip-audit -r api/requirements.txt
       - run: pip install httpx==0.29.0 websockets==17.4
       - name: check_all.py
         env:
