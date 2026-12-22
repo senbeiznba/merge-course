@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from openai import BadRequestError
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -109,11 +110,16 @@ def embed(texts: list[str]) -> list[list[float]]:
     _require_live_key()
     started = time.monotonic()
     try:
-        resp = _client().embeddings.create(
-            model=settings.openai_embedding_model,
-            input=texts,
-            dimensions=settings.embedding_dimensions,
-        )
+        try:
+            resp = _client().embeddings.create(
+                model=settings.openai_embedding_model,
+                input=texts,
+                dimensions=settings.embedding_dimensions,
+            )
+        except BadRequestError:
+            # не все совместимые API (например, Gemini) принимают dimensions: берём размер модели.
+            # Все векторы считает одна модель, поэтому длина у них всё равно одинаковая.
+            resp = _client().embeddings.create(model=settings.openai_embedding_model, input=texts)
     except Exception as exc:
         log.warning("embedding call failed: %s", type(exc).__name__)
         raise unavailable() from exc
@@ -239,6 +245,9 @@ def _chat_json(system: str, user_payload: dict[str, Any]) -> str:
     _require_live_key()
     started = time.monotonic()
     try:
+        extra: dict[str, Any] = {}
+        if settings.openai_reasoning_effort:
+            extra["reasoning_effort"] = settings.openai_reasoning_effort
         resp = _client().chat.completions.create(
             model=settings.openai_model,
             messages=[
@@ -248,6 +257,7 @@ def _chat_json(system: str, user_payload: dict[str, Any]) -> str:
             response_format={"type": "json_object"},
             max_tokens=MAX_OUTPUT_TOKENS,
             temperature=0.2,
+            **extra,
         )
     except Exception as exc:
         log.warning("chat call failed: %s", type(exc).__name__)
@@ -259,7 +269,14 @@ def _chat_json(system: str, user_payload: dict[str, Any]) -> str:
         int((time.monotonic() - started) * 1000),
         getattr(usage, "total_tokens", "?"),
     )
-    return resp.choices[0].message.content or ""
+    return _strip_fences(resp.choices[0].message.content or "")
+
+
+def _strip_fences(text: str) -> str:
+    """Некоторые модели (Gemini) оборачивают JSON в ```json ... ``` - снимаем обёртку перед проверкой схемой."""
+    text = text.strip()
+    match = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+    return match.group(1) if match else text
 
 
 # ---------------------------------------------------------------------

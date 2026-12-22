@@ -60,9 +60,24 @@ python check_all.py              # против запущенного стек�
 
 ## Режим AI
 
-По умолчанию `AI_MODE=mock`: без сети и ключа, ответы детерминированы. Для живой модели задайте
-в `.env` `AI_MODE=live` и `OPENAI_API_KEY` (для OpenRouter ещё `OPENAI_BASE_URL`), затем
-пересчитайте эмбеддинги: `docker compose exec api python reindex.py`. Ключ живёт только в `.env`.
+По умолчанию `AI_MODE=mock`: без сети и ключа, ответы детерминированы. Для живой модели подойдёт
+любой OpenAI-совместимый API. Ключ живёт только в `.env`, в git его нет.
+
+**Gemini (бесплатный ключ из Google AI Studio).** Добавьте в `.env`:
+
+```
+AI_MODE=live
+OPENAI_API_KEY=ваш-ключ-gemini
+OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+OPENAI_MODEL=gemini-2.5-flash
+OPENAI_REASONING_EFFORT=none
+OPENAI_EMBEDDING_MODEL=gemini-embedding-001
+```
+
+**OpenAI.** `AI_MODE=live` и `OPENAI_API_KEY`, остальное по умолчанию.
+
+После смены режима или модели перезапустите API и пересчитайте эмбеддинги:
+`docker compose up -d api && docker compose exec api python reindex.py`.
 
 ## Структура
 

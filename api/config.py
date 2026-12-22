@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_base_url: str | None = None
     openai_model: str = "gpt-4o-mini"
+    # для Gemini 2.5 Flash: "none" выключает «размышления», иначе они съедают лимит токенов ответа
+    openai_reasoning_effort: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = Field(default=1536, ge=16, le=3072)
     search_min_score: float = Field(default=0.22, ge=0.0, le=1.0)
