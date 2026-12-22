@@ -28,7 +28,7 @@ docker compose up --build
 | Документация API (Swagger) | http://localhost:8000/docs |
 | GraphQL (GraphiQL) | http://localhost:8000/graphql |
 | WebSocket | ws://localhost:8000/ws |
-| Публичное развёртывание | ещё не развёрнуто (DEP-05, неделя 15) |
+| Публичное развёртывание | https://merge-course-web.onrender.com (Render, бесплатный тариф) |
 
 ## Демо-аккаунты (только локально, ENV=development)
 
@@ -69,15 +69,28 @@ python check_all.py              # против запущенного стек�
 AI_MODE=live
 OPENAI_API_KEY=ваш-ключ-gemini
 OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-OPENAI_MODEL=gemini-2.5-flash
+OPENAI_MODEL=gemini-3.1-flash-lite
 OPENAI_REASONING_EFFORT=none
 OPENAI_EMBEDDING_MODEL=gemini-embedding-001
+SEARCH_MIN_SCORE=0.57
 ```
+
+`gemini-2.5-flash` для новых ключей отвечает 404. Порог 0.57 подобран под эмбеддинги Gemini:
+у них даже несвязанный текст получает близость около 0.55, поэтому порог 0.22 (под mock) пропускает всё.
 
 **OpenAI.** `AI_MODE=live` и `OPENAI_API_KEY`, остальное по умолчанию.
 
 После смены режима или модели перезапустите API и пересчитайте эмбеддинги:
 `docker compose up -d api && docker compose exec api python reindex.py`.
+
+## Публичное развёртывание (Render)
+
+Файл [render.yaml](render.yaml) описывает базу, API и frontend. Render Dashboard -> **New -> Blueprint**
+-> этот репозиторий, затем ввести секреты: `OPENAI_API_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+(не короче 15 знаков). В production демо-аккаунтов нет: студенты регистрируются сами.
+
+Бесплатный тариф: сервис засыпает после 15 минут простоя (первое открытие ~1 минута), загруженные
+видео пропадают при перезапуске, бесплатная база Render живёт 30 дней.
 
 ## Структура
 

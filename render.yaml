@@ -1,0 +1,78 @@
+# Публичное развёртывание на Render (DEP-05), бесплатный тариф.
+# Render Dashboard -> New -> Blueprint -> этот репозиторий. Секреты (sync: false) вводятся там же.
+# Ограничения free: сервис засыпает после 15 минут простоя (первый запрос ~1 мин),
+# диска нет - загруженные видео пропадают при перезапуске; бесплатная база живёт 30 дней.
+
+databases:
+  - name: merge-course-db
+    plan: free
+    databaseName: catalog
+    user: catalog
+
+services:
+  - type: web
+    name: merge-course-api
+    runtime: docker
+    plan: free
+    dockerContext: ./api
+    dockerfilePath: ./api/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: merge-course-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENV
+        value: production
+      - key: FRONTEND_ORIGIN
+        value: https://merge-course-web.onrender.com
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: AI_MODE
+        value: live
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: OPENAI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: OPENAI_REASONING_EFFORT
+        value: none
+      - key: OPENAI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: "1536"
+      - key: SEARCH_MIN_SCORE
+        value: "0.57"
+      - key: MAX_VIDEO_MB
+        value: "50"
+
+  - type: web
+    name: merge-course-web
+    runtime: docker
+    plan: free
+    dockerContext: ./web
+    dockerfilePath: ./web/Dockerfile
+    healthCheckPath: /about
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3000"
+      # переменные окружения Render передаются в docker build как build args
+      - key: NEXT_PUBLIC_WS_URL
+        value: wss://merge-course-api.onrender.com/ws
+      - key: API_URL
+        value: https://merge-course-api.onrender.com
+      - key: FRONTEND_ORIGIN
+        value: https://merge-course-web.onrender.com
+      - key: MAX_VIDEO_MB
+        value: "50"
+      - key: COOKIE_SECURE
+        value: "true"
