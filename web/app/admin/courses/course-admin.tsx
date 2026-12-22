@@ -20,6 +20,7 @@ function CourseForm({ course, onDone }: { course?: Course; onDone?: () => void }
   const [state, formAction, pending] = useActionState(action, initial);
   const prefix = course ? `edit-${course.id}` : "new";
   const err = state.fieldErrors ?? {};
+  const v = state.values;
 
   useEffect(() => {
     if (state.ok) onDone?.();
@@ -32,28 +33,28 @@ function CourseForm({ course, onDone }: { course?: Course; onDone?: () => void }
       {!course && (
         <div className="space-y-1.5">
           <Label htmlFor={`${prefix}-id`}>id (slug)</Label>
-          <Input id={`${prefix}-id`} name="id" required maxLength={64} pattern="^[a-z0-9]+(-[a-z0-9]+)*$" placeholder="python-advanced" aria-invalid={err.id ? true : undefined} aria-describedby={describedBy("id")} />
+          <Input id={`${prefix}-id`} name="id" required maxLength={64} pattern="^[a-z0-9]+(-[a-z0-9]+)*$" placeholder="python-advanced" defaultValue={v?.id} aria-invalid={err.id ? true : undefined} aria-describedby={describedBy("id")} />
           <FieldMessage id={`${prefix}-id-error`} message={err.id} />
         </div>
       )}
       <div className="space-y-1.5">
         <Label htmlFor={`${prefix}-title`}>Название</Label>
-        <Input id={`${prefix}-title`} name="title" required minLength={3} maxLength={120} defaultValue={course?.title} aria-invalid={err.title ? true : undefined} aria-describedby={describedBy("title")} />
+        <Input id={`${prefix}-title`} name="title" required minLength={3} maxLength={120} defaultValue={v?.title ?? course?.title} aria-invalid={err.title ? true : undefined} aria-describedby={describedBy("title")} />
         <FieldMessage id={`${prefix}-title-error`} message={err.title} />
       </div>
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor={`${prefix}-description`}>Описание</Label>
-        <Textarea id={`${prefix}-description`} name="description" maxLength={2000} defaultValue={course?.description} aria-invalid={err.description ? true : undefined} aria-describedby={describedBy("description")} />
+        <Textarea id={`${prefix}-description`} name="description" maxLength={2000} defaultValue={v?.description ?? course?.description} aria-invalid={err.description ? true : undefined} aria-describedby={describedBy("description")} />
         <FieldMessage id={`${prefix}-description-error`} message={err.description} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`${prefix}-credits`}>Кредиты</Label>
-        <Input id={`${prefix}-credits`} name="credits" type="number" min={1} max={60} required defaultValue={course?.credits ?? 3} aria-invalid={err.credits ? true : undefined} aria-describedby={describedBy("credits")} />
+        <Input id={`${prefix}-credits`} name="credits" type="number" min={1} max={60} required defaultValue={v?.credits ?? course?.credits ?? 3} aria-invalid={err.credits ? true : undefined} aria-describedby={describedBy("credits")} />
         <FieldMessage id={`${prefix}-credits-error`} message={err.credits} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`${prefix}-level`}>Уровень</Label>
-        <Select id={`${prefix}-level`} name="level" defaultValue={course?.level ?? "beginner"}>
+        <Select id={`${prefix}-level`} name="level" defaultValue={v?.level ?? course?.level ?? "beginner"}>
           {Object.entries(LEVEL_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
@@ -61,7 +62,7 @@ function CourseForm({ course, onDone }: { course?: Course; onDone?: () => void }
         <FieldMessage id={`${prefix}-level-error`} message={err.level} />
       </div>
       <div className="flex items-center gap-2">
-        <input id={`${prefix}-elective`} name="isElective" type="checkbox" defaultChecked={course?.isElective} className="size-4" />
+        <input id={`${prefix}-elective`} name="isElective" type="checkbox" defaultChecked={v ? v.isElective === "on" : course?.isElective} className="size-4" />
         <Label htmlFor={`${prefix}-elective`}>Факультатив</Label>
       </div>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

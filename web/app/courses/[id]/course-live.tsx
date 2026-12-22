@@ -141,7 +141,7 @@ export function CourseLive({ courseId, initialLikes, initialEnrolled, enrollment
       const res = await enrollAction(courseId);
       if (res.ok) {
         setMyEnrollment(res.data.enrollmentId);
-        setEnrolled((n) => n + 1);
+        void refresh(); // точное число с сервера: +1 здесь и событие WebSocket давали двойной счёт
         router.refresh();
       } else if (res.needLogin) router.push(loginHref);
       else setMessage(res.message);
@@ -156,7 +156,7 @@ export function CourseLive({ courseId, initialLikes, initialEnrolled, enrollment
       setConfirming(false);
       if (res.ok) {
         setMyEnrollment(null);
-        setEnrolled((n) => Math.max(0, n - 1));
+        void refresh();
         router.refresh();
       } else setMessage(res.message);
     });

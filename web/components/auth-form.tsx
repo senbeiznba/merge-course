@@ -21,6 +21,7 @@ function Field({
   hint,
   minLength,
   maxLength,
+  defaultValue,
 }: {
   name: string;
   label: string;
@@ -30,6 +31,7 @@ function Field({
   hint?: string;
   minLength?: number;
   maxLength?: number;
+  defaultValue?: string;
 }) {
   const errorId = `${name}-error`;
   const hintId = `${name}-hint`;
@@ -44,6 +46,7 @@ function Field({
         required
         minLength={minLength}
         maxLength={maxLength}
+        defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
         aria-describedby={[error ? errorId : "", hint ? hintId : ""].filter(Boolean).join(" ") || undefined}
       />
@@ -58,7 +61,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="next" value={next} />
-      <Field name="email" label="E-mail" type="email" autoComplete="email" error={state.fieldErrors?.email} />
+      <Field name="email" label="E-mail" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fieldErrors?.email} />
       <Field name="password" label="Пароль" type="password" autoComplete="current-password" error={state.fieldErrors?.password} />
       {state.message && <Alert variant="error">{state.message}</Alert>}
       <Button type="submit" className="w-full" disabled={pending}>
@@ -76,8 +79,8 @@ export function RegisterForm({ next }: { next: string }) {
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="next" value={next} />
-      <Field name="name" label="Имя" autoComplete="name" minLength={2} maxLength={100} error={state.fieldErrors?.name} />
-      <Field name="email" label="E-mail" type="email" autoComplete="email" error={state.fieldErrors?.email} />
+      <Field name="name" label="Имя" autoComplete="name" minLength={2} maxLength={100} defaultValue={state.values?.name} error={state.fieldErrors?.name} />
+      <Field name="email" label="E-mail" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fieldErrors?.email} />
       <Field
         name="password"
         label="Пароль"

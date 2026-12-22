@@ -97,7 +97,7 @@ async function adminSession() {
   return { session };
 }
 
-export async function createCourseAction(_prev: FormState, formData: FormData): Promise<FormState> {
+async function createCourse(formData: FormData): Promise<FormState> {
   const { session, error } = await adminSession();
   if (!session) return error;
   const id = String(formData.get("id") ?? "").trim();
@@ -119,7 +119,7 @@ export async function createCourseAction(_prev: FormState, formData: FormData): 
   return { ok: true, message: "Курс создан" };
 }
 
-export async function updateCourseAction(courseId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+async function updateCourse(courseId: string, formData: FormData): Promise<FormState> {
   const { session, error } = await adminSession();
   if (!session) return error;
   const data = courseFromForm(formData);
@@ -135,6 +135,22 @@ export async function updateCourseAction(courseId: string, _prev: FormState, for
   revalidatePath("/admin/courses");
   revalidatePath(`/courses/${courseId}`);
   return { ok: true, message: "Изменения сохранены" };
+}
+
+/** Вернуть в форму введённые значения (кроме пароля), если действие не удалось. */
+function keepValues(result: FormState, formData: FormData, names: string[]): FormState {
+  if (result.ok) return result;
+  const values: Record<string, string> = {};
+  for (const name of names) values[name] = String(formData.get(name) ?? "");
+  return { ...result, values };
+}
+
+export async function createCourseAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return keepValues(await createCourse(formData), formData, ["id", "title", "description", "credits", "level", "isElective"]);
+}
+
+export async function updateCourseAction(courseId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  return keepValues(await updateCourse(courseId, formData), formData, ["id", "title", "description", "credits", "level", "isElective"]);
 }
 
 export async function deleteCourseAction(courseId: string): Promise<ActionResult> {

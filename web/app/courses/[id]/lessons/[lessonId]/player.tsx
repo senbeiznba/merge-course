@@ -32,14 +32,23 @@ export function LessonPlayer({ lessonId, startAt, completed: initialCompleted, c
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
-  useEffect(() => {
-    lastSaved.current = Date.now();
-  }, [lessonId]);
+  const applied = useRef(false);
 
   function onLoadedMetadata() {
     const el = video.current;
-    if (el && startAt > 0 && startAt < el.duration) el.currentTime = startAt;
+    if (!el || applied.current) return;
+    applied.current = true;
+    if (startAt > 0 && startAt < el.duration) el.currentTime = startAt;
   }
+
+  useEffect(() => {
+    lastSaved.current = Date.now();
+    applied.current = false;
+    // <video> из серверного HTML может загрузить метаданные до гидрации React -
+    // тогда onLoadedMetadata уже не сработает, и позицию надо выставить здесь.
+    if ((video.current?.readyState ?? 0) >= 1) onLoadedMetadata();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId]);
 
   function save(force = false) {
     const el = video.current;

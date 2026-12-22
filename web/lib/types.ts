@@ -86,6 +86,8 @@ export interface FormState {
   ok: boolean;
   message?: string;
   fieldErrors?: Record<string, string>;
+  /** введённые значения: React 19 сбрасывает форму после action, без них поля очищаются */
+  values?: Record<string, string>;
 }
 
 export const LEVEL_LABELS: Record<Level, string> = {

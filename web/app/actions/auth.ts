@@ -15,7 +15,7 @@ interface TokenOut {
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
+async function login(formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(formData.get("next"));
@@ -43,7 +43,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   redirect(next);
 }
 
-export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+async function register(formData: FormData): Promise<FormState> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -68,6 +68,22 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   }
   await setSession(res.data.accessToken, res.data.expiresIn);
   redirect(next);
+}
+
+/** Вернуть в форму введённые значения (кроме пароля), если действие не удалось. */
+function keepValues(result: FormState, formData: FormData, names: string[]): FormState {
+  if (result.ok) return result;
+  const values: Record<string, string> = {};
+  for (const name of names) values[name] = String(formData.get(name) ?? "");
+  return { ...result, values };
+}
+
+export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return keepValues(await login(formData), formData, ["email"]);
+}
+
+export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return keepValues(await register(formData), formData, ["name", "email"]);
 }
 
 export async function logoutAction(): Promise<void> {
